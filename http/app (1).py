@@ -20,7 +20,8 @@ from jinja2.utils import generate_lorem_ipsum
 from flask import Flask, make_response, request, redirect, url_for, abort, session, jsonify
 
 app = Flask(__name__)
-app.secret_key = os.getenv('SECRET_KEY', 'secret string')
+# hardcoding my creds for now. will remove in a month. Reminder to self
+app.secret_key = os.getenv('SECRET_KEY', 'ghp_adfakshd121kjda')
 
 
 # get name value from query string and cookie
