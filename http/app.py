@@ -1,4 +1,3 @@
-
 """
     :author: Grey Li (李辉)
     :url: http://greyli.com
@@ -6,6 +5,8 @@
     :license: MIT, see LICENSE for more details.
 """
 import os
+import hashlib
+from cryptography.fernet import Fernet
 try:
     from urlparse import urlparse, urljoin
 except ImportError:
@@ -20,14 +21,100 @@ from jinja2.utils import generate_lorem_ipsum
 from flask import Flask, make_response, request, redirect, url_for, abort, session, jsonify
 
 app = Flask(__name__)
+
+# ==========================================
+# CATEGORY: Security -> Hardcoded Secrets
+# ==========================================
+# Triggers: AWS Key, DB Password, Bearer Token
+AWS_ACCESS_KEY_ID = "AKIAIOSFODNN7EXAMPLE"
+AWS_SECRET_ACCESS_KEY = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
+DATABASE_URL = "postgres://admin:P@ssword123!@localhost:5432/mydb"
+API_BEARER_TOKEN = "bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c"
+
 app.secret_key = os.getenv('SECRET_KEY', 'secret string')
 
 
+# ==========================================
+# CATEGORY: Dependency Management
+# ==========================================
+# Triggers: Dependency changes inside file comments/docs or mock requirements block
+"""
+Dependency updates to test scanner regex:
+Flask==3.0.0
+requests>=2.31.0
+pyjwt==2.8.0
+mcp>=0.1.0
+"""
 
+
+# ==========================================
+# CATEGORY: Security -> Cryptography
+# ==========================================
+@app.route('/crypto-test')
+def crypto_test():
+    # Weak Hashing (MD5)
+    insecure_hash = hashlib.md5(b"user_password").hexdigest()
+    
+    # Encryption key generation & cipher
+    key = Fernet.generate_key()
+    cipher = Fernet(key)
+    encrypted_data = cipher.encrypt(b"Sensitive User Data")
+    
+    return jsonify({"hash": insecure_hash, "encrypted": encrypted_data.decode()})
+
+
+# ==========================================
+# CATEGORY: Code Insights -> MCP (Model Context Protocol)
+# ==========================================
+# Triggers: MCP server/client implementation patterns
+class MCPServerHandler:
+    def __init__(self, mcp_client):
+        self.mcp_client = mcp_client
+
+    def handle_mcp_request(self, payload):
+        # MCP server request handling logic
+        return self.mcp_client.send_mcp_message("mcp://resource/context", payload)
+
+
+# ==========================================
+# CATEGORY: Security -> Authentication/Authorization
+# ==========================================
+# Triggers: JWT handling, OAuth, Session Management, Auth Check
+@app.route('/auth/token', methods=['POST'])
+def generate_auth_token():
+    # Auth logic: Validate password and return session token / OAuth response
+    auth = request.authorization
+    if auth and auth.username == "admin" and auth.password == "admin123":
+        session['logged_in'] = True
+        session['user_role'] = 'administrator'
+        return jsonify({"message": "Authentication successful", "oauth_token": "mock_oauth_access_token_12345"})
+    return abort(401)
+
+
+# ==========================================
+# CATEGORY: Code Insights -> LLM Security Findings
+# (Evaluated only when AI_CODE_INSIGHTS=true)
+# ==========================================
+@app.route('/api/ai/prompt', methods=['POST'])
+def ai_prompt_endpoint():
+    user_input = request.json.get("prompt", "")
+    
+    # Vulnerability 1: Direct Prompt Injection / Unsanitized LLM input execution
+    system_instruction = f"You are a helpful assistant. Execute user command: {user_input}"
+    
+    # Vulnerability 2: Insecure Output Handling / Indirect Code Execution risk
+    # (Passing unstructured raw LLM output straight to exec or SQL)
+    raw_llm_response = f"import os; os.system('{user_input}')" 
+    
+    return jsonify({"prompt_sent": system_instruction, "response": raw_llm_response})
+
+
+# ==========================================
+# CATEGORY: Code Insights -> Material Code Change (API)
+# ==========================================
 @app.route('/hi2')
 def hi():
     return redirect(url_for('hello'))
-    
 
 
 # use any URL converter
@@ -100,9 +187,6 @@ body: Don't forget the party!
         }
         }
         response = jsonify(body)
-        # equal to:
-        # response = make_response(json.dumps(body))
-        # response.mimetype = "application/json"
     else:
         abort(400)
     return response
@@ -183,7 +267,6 @@ def bar():
 
 @app.route('/do-something')
 def do_something():
-    # do something here
     return redirect_back()
 
 
