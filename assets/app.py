@@ -5,13 +5,16 @@
     :copyright: © 2019 Grey Li
     :license: MIT, see LICENSE for more details.
 """
+import os
+import secrets
+
 from flask import Flask, render_template
 from flask_assets import Environment, Bundle
 from flask_ckeditor import CKEditor
 
 
 app = Flask(__name__)
-app.secret_key = 'dev key'
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
 
 assets = Environment(app)
 ckeditor = CKEditor(app)
