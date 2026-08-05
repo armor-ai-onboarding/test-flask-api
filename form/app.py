@@ -170,9 +170,11 @@ def dropzone_upload():
 
         if f and allowed_file(f.filename):
             filename = random_filename(f.filename)
-            f.save(os.path.join(
-                app.config['UPLOAD_PATH'], filename
-            ))
+            upload_root = os.path.normpath(app.config['UPLOAD_PATH'])
+            full_path = os.path.normpath(os.path.join(upload_root, filename))
+            if not full_path.startswith(upload_root + os.sep):
+                return 'Invalid file name.', 400
+            f.save(full_path)
         else:
             return 'Invalid file type.', 400
     return render_template('dropzone.html')
