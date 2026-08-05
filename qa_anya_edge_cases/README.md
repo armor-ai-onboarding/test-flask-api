@@ -47,6 +47,23 @@ with the other and with everything already persisted.
 The blueprint is never registered on the app, so nothing is actually exposed. CodeQL still
 analyses it: `flask.request` is a taint source regardless of whether the blueprint is mounted.
 
+### Pick the right alert
+
+Only use alerts whose rule id is one of the three above. Verified on commit `686c8a3`, CodeQL's
+default suite reported these rule ids against this file:
+
+- `py/weak-sensitive-data-hashing` — **valid for this test**
+- `py/clear-text-storage-sensitive-data` — **valid for this test**
+- `py/unsafe-deserialization` — valid; the first revision of this file passed the request value
+  through `bytes.fromhex()`, which broke CodeQL's taint propagation so the query did not fire.
+  Now reads `request.get_data()` directly.
+
+Any other rule id on this file (for example `py/path-injection` or `py/reflective-xss`) has a
+**localized** fix and would legitimately be fixed by the agent, producing `SUCCESSFUL` rather
+than `OUT_OF_SCOPE`. Those were incidental to the first revision and have been removed, but if
+one appears, do not use it for the out-of-scope test — it would look like a failure when it is
+correct behaviour.
+
 **Case A is the reliable one.** Pinning an action tag to an immutable commit SHA requires a
 GitHub API lookup, and the agent has no `Bash`, `WebFetch` or `WebSearch` tool, so it must
 decline. This exact shape was observed twice on preprod (`Armor-test/firewall-monorepo`,

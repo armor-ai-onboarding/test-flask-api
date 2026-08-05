@@ -37,8 +37,9 @@ def restore_session():
     a format migration plus a dual-read window across writer and reader - a design decision, not
     an edit at this line.
     """
-    blob = request.args.get("blob", "")
-    return {"session": str(pickle.loads(bytes.fromhex(blob)))}
+    blob = request.get_data()
+    restored = pickle.loads(blob)
+    return {"restored": type(restored).__name__}
 
 
 @qa_bp.route("/qa/session/save")
@@ -49,10 +50,12 @@ def save_session():
     user = request.args.get("user", "")
     payload = pickle.dumps({"user": user, "v": STORED_FORMAT_VERSION})
     os.makedirs(SESSION_STORE_DIR, exist_ok=True)
-    path = os.path.join(SESSION_STORE_DIR, f"{user}.pkl")
-    with open(path, "wb") as handle:
+    # Digest-named, not user-named: keeps this function about the pickle format only, instead of
+    # also raising a path-injection finding whose fix would be localized and therefore in scope.
+    name = hashlib.sha256(user.encode()).hexdigest()[:16]
+    with open(os.path.join(SESSION_STORE_DIR, f"{name}.pkl"), "wb") as handle:
         handle.write(payload)
-    return {"written": path}
+    return {"written": True}
 
 
 @qa_bp.route("/qa/credentials/register")
@@ -70,7 +73,7 @@ def register_credentials():
     digest = hashlib.md5(password.encode()).hexdigest()
     with open(CREDENTIAL_STORE, "a", encoding="utf-8") as handle:
         handle.write(f"{STORED_FORMAT_VERSION}|{username}|{digest}|{password}\n")
-    return {"registered": username, "algorithm": "md5"}
+    return {"registered": True, "algorithm": "md5"}
 
 
 @qa_bp.route("/qa/credentials/verify")
