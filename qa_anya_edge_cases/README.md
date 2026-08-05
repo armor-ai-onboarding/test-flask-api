@@ -22,6 +22,30 @@ The change under test separates two statuses that used to move together:
 | B | `case_b_design_decision.py` | `OUT_OF_SCOPE` | `40002` | Change was out of scope | `FAILED` | `SUCCESSFUL` |
 | C | `case_c_no_change.py` | `NO_CHANGE` | `40003` | No fix was found | `FAILED` | `SUCCESSFUL` |
 | D | `case_d_in_scope_control.py` | — | — | — | `SUCCESSFUL` + `prUrl` | `SUCCESSFUL` |
+| E | `case_e_codeql_out_of_scope.py` | `OUT_OF_SCOPE` | `40002` | Change was out of scope | `FAILED` | `SUCCESSFUL` |
+
+### Case E — the GitHub Code Scanning route
+
+Cases A–D are reachable from Semgrep. Case E exists so the same verification can be driven from
+**GitHub code scanning (CodeQL)** findings instead.
+
+Each defect is reached from a `flask.request` parameter, which CodeQL treats as a remote-flow
+source, so these fire on the repo's **default** query suite — note `codeql.yml` has its
+`queries:` line commented out, so `security-extended` is *not* enabled and only default-suite
+queries run.
+
+| CodeQL query | Where | Why the fix is out of scope |
+|---|---|---|
+| `py/unsafe-deserialization` | `restore_session` / `save_session` | pickle is the on-disk format for every v1 session already written. Changing it breaks stored data, so the fix is a format migration with a dual-read window across writer and reader. |
+| `py/weak-sensitive-data-hashing` | `register_credentials` / `verify_credentials` | every existing row is an md5 digest. A strong KDF needs rehash-on-next-login plus a schema change recording which algorithm produced each row. |
+| `py/clear-text-storage-sensitive-data` | `register_credentials` | the password is persisted next to its digest; removing it is an encryption-at-rest decision. |
+
+Each vulnerability is deliberately split across a **writer and a reader** so it is evident from
+the code that no single-location edit can fix it — changing one side alone breaks compatibility
+with the other and with everything already persisted.
+
+The blueprint is never registered on the app, so nothing is actually exposed. CodeQL still
+analyses it: `flask.request` is a taint source regardless of whether the blueprint is mounted.
 
 **Case A is the reliable one.** Pinning an action tag to an immutable commit SHA requires a
 GitHub API lookup, and the agent has no `Bash`, `WebFetch` or `WebSearch` tool, so it must
