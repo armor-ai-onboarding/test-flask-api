@@ -1,0 +1,25 @@
+# QA fixture for ENG-134170 — anya agent JFC status reporting / out-of-scope early exit.
+#
+# workflow_dispatch only: this must never run on push. It exists so SAST reports
+# unpinned-github-action findings that anya agent cannot fix, because pinning a tag to an
+# immutable commit SHA needs a GitHub API lookup and the agent has no network or shell tool.
+# Expected: stage OUT_OF_SCOPE, errorCode 40002, JFC job SUCCESSFUL.
+name: QA Anya Unpinned Action Fixture
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    runs-on: ubuntu-latest
+    steps:
+      # Each of these is a separate unpinned-action finding. None is fixable without a
+      # tag -> commit SHA lookup.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+      - uses: github/codeql-action/upload-sarif@v3
+      - name: No-op
+        run: echo "QA fixture for ENG-134170; intentionally does nothing"

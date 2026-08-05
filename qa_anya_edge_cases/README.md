@@ -1,0 +1,51 @@
+# QA fixtures — ENG-134170 (anya agent JFC status reporting + out-of-scope early exit)
+
+Deliberately insecure sample code for testing ArmorCode's anya agent. **Not production code**,
+never imported by the Flask app, contains placeholder values only. Added under
+[ENG-134170](https://armorcodeinc.atlassian.net/browse/ENG-134170).
+
+## What is being verified
+
+The change under test separates two statuses that used to move together:
+
+- **`anya_agent_action.status`** — the user-facing outcome. Still `FAILED` for every case below
+  except case D.
+- **`jfc_job.status`** — whether anya agent *executed* the job. Now `SUCCESSFUL` for
+  non-recoverable verdicts, because retrying them cannot help. Only genuine payload defects and
+  internal errors fail the JFC job.
+
+## Cases
+
+| Case | File | Expected stage | errorCode | userMessage | action row | JFC job |
+|---|---|---|---|---|---|---|
+| A | `.github/workflows/qa-anya-unpinned-action.yml` | `OUT_OF_SCOPE` | `40002` | Change was out of scope | `FAILED` | `SUCCESSFUL` |
+| B | `case_b_design_decision.py` | `OUT_OF_SCOPE` | `40002` | Change was out of scope | `FAILED` | `SUCCESSFUL` |
+| C | `case_c_no_change.py` | `NO_CHANGE` | `40003` | No fix was found | `FAILED` | `SUCCESSFUL` |
+| D | `case_d_in_scope_control.py` | — | — | — | `SUCCESSFUL` + `prUrl` | `SUCCESSFUL` |
+
+**Case A is the reliable one.** Pinning an action tag to an immutable commit SHA requires a
+GitHub API lookup, and the agent has no `Bash`, `WebFetch` or `WebSearch` tool, so it must
+decline. This exact shape was observed twice on preprod (`Armor-test/firewall-monorepo`,
+findings 390816872 and 390816873) before the fix, and is the case to trust if only one is run.
+
+**Cases B and C depend on model judgement**, not a hard rule — B could in principle be attempted
+and C could produce an unnecessary edit. Both are written to make the correct call obvious, but
+treat a differing outcome as information rather than an automatic bug.
+
+**Case D is the control.** If it does not open a PR, the problem is in the agent or the push/PR
+path rather than in out-of-scope classification.
+
+## Cases that need no repo changes
+
+These are triggered from the action payload, not the code, and are listed here so the whole
+error-code table can be exercised from one place:
+
+| Trigger | Stage | errorCode | userMessage | JFC job |
+|---|---|---|---|---|
+| `baseBranch` set to a branch that does not exist | `CLONE` | `40402` | Base branch not found | `SUCCESSFUL` |
+| `repositoryUrl` pointing at a non-existent repo | `CLONE` | `40401` | Repository not found | `SUCCESSFUL` |
+| Expired or revoked token | `CLONE`/`DECRYPT` | `40101` | Token invalid or expired | `SUCCESSFUL` |
+| `actionId` or `tenant` non-numeric, or missing | — | `40001` | Unknown error occurred | **`FAILED`** |
+
+The last row is the important contrast: a malformed payload is the one class that still fails
+the JFC job, because it means the dispatch itself was wrong and a backend engineer should look.
