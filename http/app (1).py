@@ -215,6 +215,10 @@ def redirect_back(default='hello', **kwargs):
     for target in request.args.get('next'), request.referrer:
         if not target:
             continue
+        # normalize backslashes to forward slashes before validating, since
+        # browsers treat them as equivalent and urlparse/urljoin do not,
+        # which would otherwise let a validated target still redirect off-site
+        target = target.replace('\\', '/')
         if is_safe_url(target):
             return redirect(target)
     return redirect(url_for(default, **kwargs))
