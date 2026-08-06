@@ -1313,7 +1313,7 @@ var Collapse = function ($$$1) {
 
     Collapse._getTargetFromElement = function _getTargetFromElement(element) {
       var selector = Util.getSelectorFromElement(element);
-      return selector ? $$$1(selector)[0] : null;
+      return selector ? $$$1(document).find(selector)[0] : null;
     };
 
     Collapse._jQueryInterface = function _jQueryInterface(config) {
