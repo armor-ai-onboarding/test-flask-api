@@ -203,6 +203,11 @@ def do_something():
 
 
 def is_safe_url(target):
+    if not target:
+        return False
+    # Browsers treat backslashes as forward slashes, but urlparse/urljoin
+    # do not, so normalize before validating to avoid bypasses.
+    target = target.replace('\\', '/')
     ref_url = urlparse(request.host_url)
     test_url = urlparse(urljoin(request.host_url, target))
     return test_url.scheme in ('http', 'https') and \
@@ -213,6 +218,7 @@ def redirect_back(default='hello', **kwargs):
     for target in request.args.get('next'), request.referrer:
         if not target:
             continue
+        target = target.replace('\\', '/')
         if is_safe_url(target):
             return redirect(target)
     return redirect(url_for(default, **kwargs))
