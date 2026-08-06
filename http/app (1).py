@@ -6,6 +6,7 @@
     :license: MIT, see LICENSE for more details.
 """
 import os
+import re
 try:
     from urlparse import urlparse, urljoin
 except ImportError:
@@ -129,7 +130,11 @@ body: Don't forget the party!
 @app.route('/set/<name>')
 def set_cookie(name):
     response = make_response(redirect(url_for('hello')))
-    response.set_cookie('name', name)
+    # sanitize user-supplied input before using it as a cookie value to
+    # prevent cookie poisoning/injection (e.g. via control chars such as
+    # CR/LF, ';' or '=' that could smuggle extra attributes/cookies)
+    safe_name = re.sub(r'[^\w\-]', '', name)[:64]
+    response.set_cookie('name', safe_name)
     return response
 
 
