@@ -1223,7 +1223,7 @@ var Collapse = function ($$$1) {
           var selector = Util.getSelectorFromElement(trigger);
 
           if (selector !== null) {
-            var $elem = $$$1(selector);
+            var $elem = $$$1(document).find(selector);
 
             if (!$elem.hasClass(ClassName.SHOW)) {
               $$$1(trigger).addClass(ClassName.COLLAPSED).attr('aria-expanded', false);
