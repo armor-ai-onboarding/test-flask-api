@@ -27,6 +27,10 @@ app.secret_key = os.getenv('SECRET_KEY', 'secret string')
 @app.route('/hi2')
 def hi():
     return redirect(url_for('hello'))
+
+@app.route('/hi3')
+def hi():
+    return redirect(url_for('hello'))
     
 
 
