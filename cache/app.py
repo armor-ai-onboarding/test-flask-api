@@ -5,6 +5,7 @@
     :copyright: © 2019 Grey Li
     :license: MIT, see LICENSE for more details.
 """
+import os
 import time
 
 from flask import Flask, url_for, redirect, request, flash, render_template
@@ -13,7 +14,12 @@ from flask_debugtoolbar import DebugToolbarExtension
 
 app = Flask(__name__)
 
-app.config['SECRET_KEY'] = 'dev key'
+app.config['SECRET_KEY'] = os.environ.get('SECRET_KEY')
+if not app.config['SECRET_KEY']:
+    raise RuntimeError(
+        'SECRET_KEY environment variable is not set. '
+        'Set it to a strong, random value before starting the app.'
+    )
 
 app.config['CACHE_TYPE'] = 'simple'
 app.config['DEBUG_TB_INTERCEPT_REDIRECTS'] = False
