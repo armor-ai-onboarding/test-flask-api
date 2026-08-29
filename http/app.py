@@ -33,7 +33,7 @@ def hi():
 # use any URL converter
 @app.route('/colors/<any(blue, white, red):color>')
 def three_colors(color):
-    return '<p>Love is patient and kind. Love is not jealous or boastful or proud or rude.</p>'
+    return '<p>Love is patient and kind. Love is not jealous or <alert>Big Brother is watching you </alert> boastful or proud or rude.</p>'
 
 
 # return error response
@@ -41,6 +41,7 @@ def three_colors(color):
 def teapot(drink):
     if drink == 'coffee':
         abort(418)
+        ##ghp_asdfaslifheu12lkasdsaof12
     else:
         return 'A drop of tea.'
 
